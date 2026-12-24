@@ -1,11 +1,7 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import { buildDecoders } from "drizzle-orm/postgres/client/dist/decode";
 import express, { type Request, type Response } from "express";
-import { db } from "./db";
-import { usersTable } from "./db/schema/users";
-import { eq } from "drizzle-orm";
-
+import { userRoutes } from "./modules/users/user.routes";
 export const app = express();
 
 const corsOptions = {
@@ -16,7 +12,6 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.use(cookieParser());
 app.use(express.json());
-
 app.use(express.urlencoded({ extended: true }));
 
 app.get("/", (_req: Request, res: Response) => {
@@ -27,38 +22,4 @@ app.get("/", (_req: Request, res: Response) => {
   });
 });
 
-app.get("/api/users", async (_req: Request, res: Response) => {
-  const users = await db.select().from(usersTable);
-  res.status(200).json({
-    success: true,
-    message: "Users retrieved successfully",
-    date: users,
-  });
-});
-
-app.post("/api/users", async (req: Request, res: Response) => {
-  const [user] = await db.insert(usersTable).values(req.body).returning();
-  res.status(201).json({
-    success: true,
-    message: "user Create successfully",
-    data: user,
-  });
-});
-
-app.get("/api/users/:id", async (req: Request, res: Response) => {
-  const id = Number(req.params.id);
-  const [user] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.id, id));
-  if (!user) {
-    res.status(404).json({ success: false, message: "User not found" });
-    return;
-  }
-
-  res.status(200).json({
-    success: true,
-    message: "User retrieved successfully",
-    date: user,
-  });
-});
+app.use("/api/users", userRoutes);
